@@ -1,3 +1,12 @@
+# interactions 1.3.1
+
+* Fixed an error on R-devel when `interact_plot()` groups moderators into
+  terciles, including when checking linearity.
+* With `control.fdr = TRUE`, `johnson_neyman()` now uses the supplied
+  covariance matrix (`vmat`) to calculate the critical t value. This also
+  fixes FDR-adjusted Johnson-Neyman intervals when `sim_slopes()` uses
+  robust standard errors. Thanks to Chen-Yang Su for the fix and tests (#88).
+
 # interactions 1.3.0
 
 * Fixed `sim_slopes()` refits silently discarding weights and offsets. Ordinary

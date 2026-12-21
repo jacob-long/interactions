@@ -1,15 +1,13 @@
-## Test environments
-* Local macOS (aarch64), R 4.5.1
-* Linux and Windows (R-hub), R 4.6.2 and R-devel, with the `jtools` 2.3.2
-  and `panelr` 1.1.0 candidates for integration checks
+This update fixes the R-devel failures reported by CRAN after r90932.
+The internal cut2() helper now uses integer factor codes when grouping
+moderators into terciles. In johnson_neyman(), the FDR adjustment now
+uses the supplied covariance matrix when one is provided.
 
 ## R CMD check results
-R-hub: 0 ERRORs | 0 WARNINGs | 0 NOTEs. The Windows checker reported an INFO
-for the `quantreg::rq` help link because `quantreg` was not installed.
-
-Local checks: 0 ERRORs | 0 WARNINGs; environment-only NOTEs for unavailable
-clock verification and outdated HTML Tidy. A separate URL check returned HTTP
-403 for two vignette citations; both DOIs were verified with Crossref.
+R CMD check --as-cran passed with 0 errors, 0 warnings and 0 notes on
+macOS (arm64) with both R-devel (r91124) and R 4.6.2 Patched.
+R CMD check --no-manual also passed on R 4.5.1.
 
 ## Reverse dependencies
-`bruceR` 2026.1 passed with both `interactions` 1.2.0 and 1.3.0.
+bruceR 2026.1 and panelr 1.1.0 passed R CMD check --no-manual with both
+interactions 1.3.0 and 1.3.1.

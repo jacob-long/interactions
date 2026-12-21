@@ -106,7 +106,7 @@ cut2 <- function(x, cuts, m = 150, g, levels.mean = FALSE,
     lower <- xx[1]
     upper <- 1e+45
     up <- low <- double(g)
-    i <- 0
+    i <- 0L
     for (j in 1:g) {
       cj <- if (method == 1 || j == 1)
         cuts[j]
@@ -130,7 +130,7 @@ cut2 <- function(x, cuts, m = 150, g, levels.mean = FALSE,
       }
       if (cj == upper)
         next
-      i <- i + 1
+      i <- i + 1L
       upper <- cj
       y[x >= (lower - min.dif.factor * min.dif)] <- i
       low[i] <- lower
