@@ -2,6 +2,8 @@
 
 ## interactions 1.3.0
 
+CRAN release: 2026-11-09
+
 - Fixed
   [`sim_slopes()`](https://interactions.jacob-long.com/reference/sim_slopes.md)
   refits silently discarding weights and offsets. Ordinary `lm`/`glm`
