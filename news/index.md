@@ -1,5 +1,19 @@
 # Changelog
 
+## interactions 1.3.1
+
+- Fixed an error on R-devel when
+  [`interact_plot()`](https://interactions.jacob-long.com/reference/interact_plot.md)
+  groups moderators into terciles, including when checking linearity.
+- With `control.fdr = TRUE`,
+  [`johnson_neyman()`](https://interactions.jacob-long.com/reference/johnson_neyman.md)
+  now uses the supplied covariance matrix (`vmat`) to calculate the
+  critical t value. This also fixes FDR-adjusted Johnson-Neyman
+  intervals when
+  [`sim_slopes()`](https://interactions.jacob-long.com/reference/sim_slopes.md)
+  uses robust standard errors. Thanks to Chen-Yang Su for the fix and
+  tests ([\#88](https://github.com/jacob-long/interactions/issues/88)).
+
 ## interactions 1.3.0
 
 CRAN release: 2026-11-09
