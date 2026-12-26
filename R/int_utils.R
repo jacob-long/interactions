@@ -709,6 +709,63 @@ values_checks <- function(pred.values = NULL, modx.values, mod2.values) {
 
 }
 
+# Compute svrepglm predictions with model xlevels and contrasts, which
+# survey:::predict.svrepglm() omits when building the model frame/matrix.
+make_predictions_svrepglm <- function(model, pred, pred.values = NULL, at = NULL,
+                                      data = NULL, center = TRUE,
+                                      interval = TRUE,
+                                      int.type = c("confidence", "prediction"),
+                                      int.width = 0.95,
+                                      outcome.scale = "response",
+                                      set.offset = NULL, new_data = NULL,
+                                      robust = FALSE, cluster = NULL,
+                                      vcov = NULL, ...) {
+  pm <- if (is.null(new_data)) {
+    jtools::make_new_data(model, pred, pred.values = pred.values, at = at,
+                          data = data, center = center, set.offset = set.offset,
+                          ...)
+  } else {
+    new_data
+  }
+
+  tt <- stats::delete.response(terms(formula(model)))
+  mf <- model.frame(tt, data = pm, na.action = stats::na.pass,
+                    xlev = model$xlevels)
+  mm <- stats::model.matrix(tt, mf, contrasts.arg = model$contrasts)
+
+  coefs <- coef(model)
+  zcoef <- ifelse(is.na(coefs), 0, coefs)
+  eta <- unname(drop(mm %*% zcoef))
+  vmat <- if (is.null(vcov)) vcov(model) else vcov
+  se <- unname(sqrt(drop(rowSums((mm %*% vmat) * mm))))
+
+  resp_name <- jtools::get_response_name(model, ...)
+  pm[[resp_name]] <- eta
+
+  if (isTRUE(interval)) {
+    intw <- 1 - ((1 - int.width) / 2)
+    r.df <- try(df.residual(model), silent = TRUE)
+    ses <- if (is.numeric(r.df)) {
+      qt(intw, r.df)
+    } else {
+      qnorm(intw, 0, 1)
+    }
+    pm[["ymax"]] <- eta + se * ses
+    pm[["ymin"]] <- eta - se * ses
+  }
+
+  if (identical(outcome.scale, "response")) {
+    fam <- family(model)
+    pm[[resp_name]] <- fam$linkinv(pm[[resp_name]])
+    if (isTRUE(interval)) {
+      pm[["ymax"]] <- fam$linkinv(pm[["ymax"]])
+      pm[["ymin"]] <- fam$linkinv(pm[["ymin"]])
+    }
+  }
+
+  tibble::as_tibble(pm)
+}
+
 #' @importFrom stats as.formula complete.cases df.residual model.frame pt
 #' @importFrom stats residuals terms weighted.mean
 prep_data <- function(model, d, pred, modx, mod2, pred.values = NULL,
@@ -892,7 +949,12 @@ prep_data <- function(model, d, pred, modx, mod2, pred.values = NULL,
       at_list[names(at)] <- at
     }
 
-    suppressMessages({pms[[i]] <- jtools::make_predictions(
+    pred_fun <- if (inherits(model, "svrepglm")) {
+      make_predictions_svrepglm
+    } else {
+      jtools::make_predictions
+    }
+    suppressMessages({pms[[i]] <- pred_fun(
         model = model, data = d, pred = pred, pred.values = pred.predicted,
         at = at_list, set.offset = set.offset, center = centered,
         interval = interval, int.type = int.type, int.width = int.width,

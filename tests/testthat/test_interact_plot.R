@@ -204,6 +204,106 @@ test_that("interact_plot works for svyglm", {
   expect_doppelganger("psvy1", psvy1)
 })
 
+test_that("interact_plot and cat_plot work for svrepglm with factor covariates", {
+  skip_if_not_installed("survey")
+  data(api)
+  api_dat <- apiclus2
+  api_dat$comp_c <- as.character(api_dat$comp.imp)
+  api_dat$yr_o <- ordered(api_dat$yr.rnd)
+  api_dat$stype_unused <- factor(api_dat$stype,
+                                 levels = c("E", "H", "M", "UNUSED"))
+  contrasts(api_dat$stype) <- contr.sum(3)
+
+  dclus2 <- svydesign(id = ~dnum + snum, weights = ~pw, data = api_dat)
+  rclus2 <- as.svrepdesign(dclus2)
+
+  fit_des <- svyglm(snum ~ stype * sch.wide * api99 + comp.imp,
+                    family = gaussian, design = dclus2)
+  fit_rep <- svyglm(snum ~ stype * sch.wide * api99 + comp.imp,
+                    family = gaussian, design = rclus2)
+
+  p_des <- interact_plot(fit_des, pred = api99, modx = stype, mod2 = sch.wide)
+  p_rep <- interact_plot(fit_rep, pred = api99, modx = stype, mod2 = sch.wide)
+  expect_s3_class(p_rep, "ggplot")
+  expect_equal(p_rep$data$snum, p_des$data$snum)
+
+  p_null_nd <- interact_plot(fit_rep, pred = api99, modx = stype,
+                             mod2 = sch.wide, new_data = NULL)
+  expect_equal(p_null_nd$data$snum, p_des$data$snum)
+
+  p_sub_des <- interact_plot(fit_des, pred = api99, modx = stype,
+                             modx.values = c("E", "H"), mod2 = sch.wide,
+                             interval = TRUE)
+  p_sub <- interact_plot(fit_rep, pred = api99, modx = stype,
+                         modx.values = c("E", "H"), mod2 = sch.wide,
+                         interval = TRUE)
+  expect_s3_class(p_sub, "ggplot")
+  expect_equal(p_sub$data$snum, p_sub_des$data$snum)
+
+  p_cat_des <- cat_plot(fit_des, pred = stype, modx = sch.wide,
+                        pred.values = c("E", "H"))
+  p_cat <- cat_plot(fit_rep, pred = stype, modx = sch.wide,
+                    pred.values = c("E", "H"))
+  expect_s3_class(p_cat, "ggplot")
+  expect_equal(p_cat$data$snum, p_cat_des$data$snum)
+
+  fit_cov_des <- svyglm(snum ~ stype * sch.wide * api99 + comp_c + yr_o,
+                        family = gaussian, design = dclus2)
+  fit_cov_rep <- svyglm(snum ~ stype * sch.wide * api99 + comp_c + yr_o,
+                        family = gaussian, design = rclus2)
+  p_cov_des <- interact_plot(fit_cov_des, pred = api99, modx = stype,
+                             mod2 = sch.wide)
+  p_cov_rep <- interact_plot(fit_cov_rep, pred = api99, modx = stype,
+                             mod2 = sch.wide)
+  expect_equal(p_cov_rep$data$snum, p_cov_des$data$snum)
+
+  fit_nchar_des <- svyglm(snum ~ stype * sch.wide * api99 + I(nchar(comp_c)),
+                          family = gaussian, design = dclus2)
+  fit_nchar_rep <- svyglm(snum ~ stype * sch.wide * api99 + I(nchar(comp_c)),
+                          family = gaussian, design = rclus2)
+  p_nchar_des <- interact_plot(fit_nchar_des, pred = api99, modx = stype,
+                               mod2 = sch.wide)
+  p_nchar_rep <- interact_plot(fit_nchar_rep, pred = api99, modx = stype,
+                               mod2 = sch.wide)
+  expect_equal(p_nchar_rep$data$snum, p_nchar_des$data$snum)
+
+  fit_inl_des <- svyglm(snum ~ stype * sch.wide * api99 +
+                          factor(comp_c) + ordered(yr.rnd),
+                        family = gaussian, design = dclus2)
+  fit_inl_rep <- svyglm(snum ~ stype * sch.wide * api99 +
+                          factor(comp_c) + ordered(yr.rnd),
+                        family = gaussian, design = rclus2)
+  p_inl_des <- interact_plot(fit_inl_des, pred = api99, modx = stype,
+                             mod2 = sch.wide)
+  p_inl_rep <- interact_plot(fit_inl_rep, pred = api99, modx = stype,
+                             mod2 = sch.wide)
+  expect_equal(p_inl_rep$data$snum, p_inl_des$data$snum)
+
+  fit_unused <- svyglm(snum ~ stype_unused * sch.wide * api99,
+                       family = gaussian, design = rclus2)
+  expect_error(
+    interact_plot(fit_unused, pred = api99, modx = stype_unused,
+                  modx.values = c("E", "UNUSED"), mod2 = sch.wide),
+    "has new levels? UNUSED"
+  )
+
+  fit_bin_des <- svyglm(sch.wide ~ stype * api99 + comp.imp,
+                        family = quasibinomial(), design = dclus2)
+  fit_bin_rep <- svyglm(sch.wide ~ stype * api99 + comp.imp,
+                        family = quasibinomial(), design = rclus2)
+  p_bin_des <- interact_plot(fit_bin_des, pred = api99, modx = stype,
+                             interval = TRUE, outcome.scale = "response")
+  p_bin_rep <- interact_plot(fit_bin_rep, pred = api99, modx = stype,
+                             interval = TRUE, outcome.scale = "response")
+  expect_equal(p_bin_rep$data$sch.wide, p_bin_des$data$sch.wide)
+
+  p_link_des <- interact_plot(fit_bin_des, pred = api99, modx = stype,
+                              interval = TRUE, outcome.scale = "link")
+  p_link_rep <- interact_plot(fit_bin_rep, pred = api99, modx = stype,
+                              interval = TRUE, outcome.scale = "link")
+  expect_equal(p_link_rep$data$sch.wide, p_link_des$data$sch.wide)
+})
+
 context("interact_plot merMod")
 
 test_that("interact_plot works for lme4", {
